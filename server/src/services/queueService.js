@@ -106,10 +106,10 @@ export const getQueueSnapshot = async (doctorId) => {
             : 0,
         }
       : null,
-    waitingQueue: waitingWithEtas,
+    waitingQueue: waitingWithEtas.map(t => typeof t.toObject === 'function' ? t.toObject() : t),
     completedCount: completedTokens.length,
-    completedTokens,
-    skippedTokens,
+    completedTokens: completedTokens.map(t => t.toObject()),
+    skippedTokens: skippedTokens.map(t => t.toObject()),
     updatedAt: new Date().toISOString(),
   };
 
