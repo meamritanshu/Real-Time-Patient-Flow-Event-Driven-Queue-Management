@@ -47,6 +47,30 @@ const tokenSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    toJSON: {
+      transform: function (doc, ret) {
+        if (ret.phoneNumber) {
+          if (ret.phoneNumber.length > 4) {
+            ret.phoneNumber = '*'.repeat(ret.phoneNumber.length - 4) + ret.phoneNumber.slice(-4);
+          } else {
+            ret.phoneNumber = '*'.repeat(ret.phoneNumber.length);
+          }
+        }
+        return ret;
+      },
+    },
+    toObject: {
+      transform: function (doc, ret) {
+        if (ret.phoneNumber) {
+          if (ret.phoneNumber.length > 4) {
+            ret.phoneNumber = '*'.repeat(ret.phoneNumber.length - 4) + ret.phoneNumber.slice(-4);
+          } else {
+            ret.phoneNumber = '*'.repeat(ret.phoneNumber.length);
+          }
+        }
+        return ret;
+      },
+    }
   }
 );
 
