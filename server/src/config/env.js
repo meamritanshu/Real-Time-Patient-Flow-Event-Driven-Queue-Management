@@ -16,6 +16,8 @@ const schema = z.object({
   ALLOW_INMEMORY_FALLBACK: booleanFlag,
   CLINIC_TIMEZONE: z.string().min(1),
   DEFAULT_CLINIC_ID: z.string().min(1),
+  QUEUE_LOCK_TTL_MS: z.coerce.number().int().positive(),
+  QUEUE_LOCK_WAIT_MS: z.coerce.number().int().nonnegative(),
 });
 
 /**
@@ -35,6 +37,8 @@ export const loadEnv = (source = process.env) => {
     CLIENT_URL: source.CLIENT_URL ?? 'http://localhost:5173',
     CLINIC_TIMEZONE: source.CLINIC_TIMEZONE ?? 'Asia/Kolkata',
     DEFAULT_CLINIC_ID: source.DEFAULT_CLINIC_ID ?? 'apollo_main_01',
+    QUEUE_LOCK_TTL_MS: source.QUEUE_LOCK_TTL_MS ?? 5000,
+    QUEUE_LOCK_WAIT_MS: source.QUEUE_LOCK_WAIT_MS ?? 3000,
     ALLOW_INMEMORY_FALLBACK: source.ALLOW_INMEMORY_FALLBACK ?? (nodeEnv === 'development'),
   });
 
@@ -60,6 +64,8 @@ export const loadEnv = (source = process.env) => {
     ALLOW_INMEMORY_FALLBACK: value.ALLOW_INMEMORY_FALLBACK,
     CLINIC_TIMEZONE: value.CLINIC_TIMEZONE,
     DEFAULT_CLINIC_ID: value.DEFAULT_CLINIC_ID,
+    QUEUE_LOCK_TTL_MS: value.QUEUE_LOCK_TTL_MS,
+    QUEUE_LOCK_WAIT_MS: value.QUEUE_LOCK_WAIT_MS,
   });
 };
 
