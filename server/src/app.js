@@ -5,6 +5,7 @@ import cors from 'cors';
 import { env } from './config/env.js';
 import queueRoutes from './routes/queueRoutes.js';
 import { setupQueueSocket } from './sockets/queueSocket.js';
+import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 
 /**
  * Allowed browser origins. A configured `localhost` origin also covers its
@@ -55,6 +56,10 @@ export const createApp = () => {
 
   // Setup Socket.io Handlers
   setupQueueSocket(io);
+
+  // Error handling must come last so every route reaches it.
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return { app, httpServer, io };
 };

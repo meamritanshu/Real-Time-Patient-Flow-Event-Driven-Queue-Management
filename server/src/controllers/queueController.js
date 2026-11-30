@@ -1,4 +1,5 @@
 import * as queueService from '../services/queueService.js';
+import { asyncHandler } from '../middleware/asyncHandler.js';
 
 /**
  * Helper to emit real-time Socket.io events after state changes
@@ -21,145 +22,113 @@ const broadcastStateUpdate = async (io, doctorId, eventType, extraData = {}) => 
   }
 };
 
-export const getState = async (req, res) => {
-  try {
-    const { doctorId } = req.params;
-    const snapshot = await queueService.getQueueSnapshot(doctorId);
-    return res.status(200).json({ success: true, data: snapshot });
-  } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+export const getState = asyncHandler(async (req, res) => {
+  const { doctorId } = req.params;
+  const snapshot = await queueService.getQueueSnapshot(doctorId);
+  return res.status(200).json({ success: true, data: snapshot });
+});
+
+export const bookToken = asyncHandler(async (req, res) => {
+  const { clinicId, doctorId, patientName, phoneNumber, isEmergency } = req.body;
+  if (!doctorId || !patientName) {
+    return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: 'doctorId and patientName are required' });
   }
-};
 
-export const bookToken = async (req, res) => {
-  try {
-    const { clinicId, doctorId, patientName, phoneNumber, isEmergency } = req.body;
-    if (!doctorId || !patientName) {
-      return res.status(400).json({ success: false, message: 'doctorId and patientName are required' });
-    }
+  const result = await queueService.bookToken({
+    clinicId,
+    doctorId,
+    patientName,
+    phoneNumber,
+    isEmergency,
+  });
 
-    const result = await queueService.bookToken({
-      clinicId,
-      doctorId,
-      patientName,
-      phoneNumber,
-      isEmergency,
-    });
+  const io = req.app.get('io');
+  await broadcastStateUpdate(io, doctorId, isEmergency ? 'queue:emergency_alert' : null, {
+    token: result.newToken,
+  });
 
-    const io = req.app.get('io');
-    await broadcastStateUpdate(io, doctorId, isEmergency ? 'queue:emergency_alert' : null, {
-      token: result.newToken,
-    });
+  return res.status(201).json({ success: true, data: result.newToken });
+});
 
-    return res.status(201).json({ success: true, data: result.newToken });
-  } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+export const checkInToken = asyncHandler(async (req, res) => {
+  const { doctorId, tokenNumber, tokenId } = req.body;
+  const updatedToken = await queueService.checkInToken({ doctorId, tokenNumber, tokenId });
+
+  const io = req.app.get('io');
+  await broadcastStateUpdate(io, updatedToken.doctorId);
+
+  return res.status(200).json({ success: true, data: updatedToken });
+});
+
+export const callNextPatient = asyncHandler(async (req, res) => {
+  const { doctorId } = req.body;
+  if (!doctorId) {
+    return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: 'doctorId is required' });
   }
-};
 
-export const checkInToken = async (req, res) => {
-  try {
-    const { doctorId, tokenNumber, tokenId } = req.body;
-    const updatedToken = await queueService.checkInToken({ doctorId, tokenNumber, tokenId });
-
-    const io = req.app.get('io');
-    await broadcastStateUpdate(io, updatedToken.doctorId);
-
-    return res.status(200).json({ success: true, data: updatedToken });
-  } catch (error) {
-    return res.status(400).json({ success: false, message: error.message });
+  const nextToken = await queueService.callNextPatient(doctorId);
+  if (!nextToken) {
+    return res.status(200).json({ success: true, message: 'No waiting patients in queue', data: null });
   }
-};
 
-export const callNextPatient = async (req, res) => {
-  try {
-    const { doctorId } = req.body;
-    if (!doctorId) {
-      return res.status(400).json({ success: false, message: 'doctorId is required' });
-    }
+  const io = req.app.get('io');
+  await broadcastStateUpdate(io, doctorId, 'queue:next_called', { calledToken: nextToken });
 
-    const nextToken = await queueService.callNextPatient(doctorId);
-    if (!nextToken) {
-      return res.status(200).json({ success: true, message: 'No waiting patients in queue', data: null });
-    }
+  return res.status(200).json({ success: true, data: nextToken });
+});
 
-    const io = req.app.get('io');
-    await broadcastStateUpdate(io, doctorId, 'queue:next_called', { calledToken: nextToken });
-
-    return res.status(200).json({ success: true, data: nextToken });
-  } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+export const completeConsultation = asyncHandler(async (req, res) => {
+  const { doctorId } = req.body;
+  if (!doctorId) {
+    return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: 'doctorId is required' });
   }
-};
 
-export const completeConsultation = async (req, res) => {
-  try {
-    const { doctorId } = req.body;
-    if (!doctorId) {
-      return res.status(400).json({ success: false, message: 'doctorId is required' });
-    }
+  const result = await queueService.completeConsultation(doctorId);
 
-    const result = await queueService.completeConsultation(doctorId);
+  const io = req.app.get('io');
+  await broadcastStateUpdate(io, doctorId);
 
-    const io = req.app.get('io');
-    await broadcastStateUpdate(io, doctorId);
+  return res.status(200).json({ success: true, data: result });
+});
 
-    return res.status(200).json({ success: true, data: result });
-  } catch (error) {
-    return res.status(400).json({ success: false, message: error.message });
+export const skipPatient = asyncHandler(async (req, res) => {
+  const { doctorId, tokenNumber } = req.body;
+  if (!doctorId) {
+    return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: 'doctorId is required' });
   }
-};
 
-export const skipPatient = async (req, res) => {
-  try {
-    const { doctorId, tokenNumber } = req.body;
-    if (!doctorId) {
-      return res.status(400).json({ success: false, message: 'doctorId is required' });
-    }
+  const skippedToken = await queueService.skipPatient(doctorId, tokenNumber);
 
-    const skippedToken = await queueService.skipPatient(doctorId, tokenNumber);
+  const io = req.app.get('io');
+  await broadcastStateUpdate(io, doctorId);
 
-    const io = req.app.get('io');
-    await broadcastStateUpdate(io, doctorId);
+  return res.status(200).json({ success: true, data: skippedToken });
+});
 
-    return res.status(200).json({ success: true, data: skippedToken });
-  } catch (error) {
-    return res.status(400).json({ success: false, message: error.message });
+export const insertEmergencyPatient = asyncHandler(async (req, res) => {
+  const { doctorId, patientName, phoneNumber } = req.body;
+  if (!doctorId || !patientName) {
+    return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: 'doctorId and patientName are required' });
   }
-};
 
-export const insertEmergencyPatient = async (req, res) => {
-  try {
-    const { doctorId, patientName, phoneNumber } = req.body;
-    if (!doctorId || !patientName) {
-      return res.status(400).json({ success: false, message: 'doctorId and patientName are required' });
-    }
+  const emergencyToken = await queueService.insertEmergencyPatient({ doctorId, patientName, phoneNumber });
 
-    const emergencyToken = await queueService.insertEmergencyPatient({ doctorId, patientName, phoneNumber });
+  const io = req.app.get('io');
+  await broadcastStateUpdate(io, doctorId, 'queue:emergency_alert', { emergencyToken });
 
-    const io = req.app.get('io');
-    await broadcastStateUpdate(io, doctorId, 'queue:emergency_alert', { emergencyToken });
+  return res.status(201).json({ success: true, data: emergencyToken });
+});
 
-    return res.status(201).json({ success: true, data: emergencyToken });
-  } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+export const toggleQueuePause = asyncHandler(async (req, res) => {
+  const { doctorId } = req.body;
+  if (!doctorId) {
+    return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: 'doctorId is required' });
   }
-};
 
-export const toggleQueuePause = async (req, res) => {
-  try {
-    const { doctorId } = req.body;
-    if (!doctorId) {
-      return res.status(400).json({ success: false, message: 'doctorId is required' });
-    }
+  const updatedState = await queueService.toggleQueuePause(doctorId);
 
-    const updatedState = await queueService.toggleQueuePause(doctorId);
+  const io = req.app.get('io');
+  await broadcastStateUpdate(io, doctorId);
 
-    const io = req.app.get('io');
-    await broadcastStateUpdate(io, doctorId);
-
-    return res.status(200).json({ success: true, data: updatedState });
-  } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
-  }
-};
+  return res.status(200).json({ success: true, data: updatedState });
+});

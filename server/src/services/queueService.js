@@ -2,6 +2,7 @@ import { QueueState } from '../models/QueueState.js';
 import { Token } from '../models/Token.js';
 import { calculateWMA, calculateQueueETAs, READY_TOKEN_STATUSES } from './etaEngine.js';
 import { getRedisClient } from '../config/redis.js';
+import { AppError } from '../errors/AppError.js';
 
 const getTodayDateString = () => {
   const d = new Date();
@@ -186,11 +187,11 @@ export const checkInToken = async ({ doctorId, tokenNumber, tokenId }) => {
   
   const token = await Token.findOne(query);
   if (!token) {
-    throw new Error('Token not found');
+    throw new AppError(404, 'TOKEN_NOT_FOUND', 'Token not found');
   }
 
   if (token.status === 'COMPLETED') {
-    throw new Error('Token consultation is already completed');
+    throw new AppError(409, 'ILLEGAL_TRANSITION', 'Token consultation is already completed');
   }
 
   token.status = 'CHECKED_IN';
@@ -206,7 +207,7 @@ export const callNextPatient = async (doctorId) => {
   let queueState = await QueueState.findOne({ doctorId, date });
 
   if (!queueState) {
-    throw new Error('Queue state not initialized for doctor');
+    throw new AppError(404, 'QUEUE_NOT_FOUND', 'Queue state not initialized for doctor');
   }
 
   const dateQuery = { bookingTime: getTodayDateRange() };
@@ -257,7 +258,7 @@ export const completeConsultation = async (doctorId) => {
   const dateQuery = { bookingTime: getTodayDateRange() };
   const activeToken = await Token.findOne({ doctorId, status: 'IN_CONSULTATION', ...dateQuery });
   if (!activeToken) {
-    throw new Error('No active consultation currently in progress');
+    throw new AppError(409, 'NO_ACTIVE_CONSULTATION', 'No active consultation currently in progress');
   }
 
   const endTime = new Date();
@@ -294,7 +295,7 @@ export const skipPatient = async (doctorId, tokenNumber) => {
   });
 
   if (!token) {
-    throw new Error('Target token not found to skip');
+    throw new AppError(404, 'TOKEN_NOT_FOUND', 'Target token not found to skip');
   }
 
   token.status = 'SKIPPED';
