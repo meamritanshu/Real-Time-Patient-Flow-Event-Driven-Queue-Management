@@ -30,9 +30,6 @@ export const getState = asyncHandler(async (req, res) => {
 
 export const bookToken = asyncHandler(async (req, res) => {
   const { clinicId, doctorId, patientName, phoneNumber, isEmergency } = req.body;
-  if (!doctorId || !patientName) {
-    return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: 'doctorId and patientName are required' });
-  }
 
   const result = await queueService.bookToken({
     clinicId,
@@ -62,9 +59,6 @@ export const checkInToken = asyncHandler(async (req, res) => {
 
 export const callNextPatient = asyncHandler(async (req, res) => {
   const { doctorId } = req.body;
-  if (!doctorId) {
-    return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: 'doctorId is required' });
-  }
 
   const nextToken = await queueService.callNextPatient(doctorId);
   if (!nextToken) {
@@ -79,9 +73,6 @@ export const callNextPatient = asyncHandler(async (req, res) => {
 
 export const completeConsultation = asyncHandler(async (req, res) => {
   const { doctorId } = req.body;
-  if (!doctorId) {
-    return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: 'doctorId is required' });
-  }
 
   const result = await queueService.completeConsultation(doctorId);
 
@@ -93,9 +84,6 @@ export const completeConsultation = asyncHandler(async (req, res) => {
 
 export const skipPatient = asyncHandler(async (req, res) => {
   const { doctorId, tokenNumber } = req.body;
-  if (!doctorId) {
-    return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: 'doctorId is required' });
-  }
 
   const skippedToken = await queueService.skipPatient(doctorId, tokenNumber);
 
@@ -107,9 +95,6 @@ export const skipPatient = asyncHandler(async (req, res) => {
 
 export const insertEmergencyPatient = asyncHandler(async (req, res) => {
   const { doctorId, patientName, phoneNumber } = req.body;
-  if (!doctorId || !patientName) {
-    return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: 'doctorId and patientName are required' });
-  }
 
   const emergencyToken = await queueService.insertEmergencyPatient({ doctorId, patientName, phoneNumber });
 
@@ -121,9 +106,6 @@ export const insertEmergencyPatient = asyncHandler(async (req, res) => {
 
 export const toggleQueuePause = asyncHandler(async (req, res) => {
   const { doctorId } = req.body;
-  if (!doctorId) {
-    return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: 'doctorId is required' });
-  }
 
   const updatedState = await queueService.toggleQueuePause(doctorId);
 
