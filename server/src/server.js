@@ -1,13 +1,11 @@
-import dotenv from 'dotenv';
+import { env } from './config/env.js';
 import { connectDB } from './config/db.js';
 import { initRedisWithFallback } from './config/redis.js';
 import { createApp } from './app.js';
 
-dotenv.config();
-
 // 5001 matches the Vite dev proxy target and the client socket URL. `server/.env`
 // is git-ignored, so a fresh clone has no PORT set: default to the same port.
-const PORT = process.env.PORT || 5001;
+const PORT = env.PORT;
 
 const startServer = async () => {
   await connectDB();

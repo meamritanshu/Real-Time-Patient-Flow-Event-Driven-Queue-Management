@@ -2,8 +2,23 @@ import express from 'express';
 import http from 'http';
 import { Server } from 'socket.io';
 import cors from 'cors';
+import { env } from './config/env.js';
 import queueRoutes from './routes/queueRoutes.js';
 import { setupQueueSocket } from './sockets/queueSocket.js';
+
+/**
+ * Allowed browser origins. A configured `localhost` origin also covers its
+ * `127.0.0.1` twin so the dev proxy works under either host name.
+ *
+ * @returns {string[]}
+ */
+const allowedOrigins = () => {
+  const origins = new Set(env.CLIENT_ORIGINS);
+  for (const origin of env.CLIENT_ORIGINS) {
+    if (origin.includes('localhost')) origins.add(origin.replace('localhost', '127.0.0.1'));
+  }
+  return [...origins];
+};
 
 /**
  * Build the Express app, HTTP server and Socket.io server.
@@ -20,12 +35,12 @@ export const createApp = () => {
 
   const io = new Server(httpServer, {
     cors: {
-      origin: '*', // Allow all origins for dev preview flexibility
+      origin: allowedOrigins(),
       methods: ['GET', 'POST'],
     },
   });
 
-  app.use(cors());
+  app.use(cors({ origin: allowedOrigins() }));
   app.use(express.json());
 
   // Attach io to app context for controllers

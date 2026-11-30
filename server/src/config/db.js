@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { env } from './env.js';
 
 let mongoMemoryServer = null;
 
@@ -12,33 +13,32 @@ let mongoMemoryServer = null;
  * @returns {Promise<typeof mongoose>}
  */
 export const connectDB = async () => {
-  if (process.env.NODE_ENV === 'test') {
+  if (env.NODE_ENV === 'test') {
     const { MongoMemoryServer } = await import('mongodb-memory-server');
     mongoMemoryServer = await MongoMemoryServer.create();
     await mongoose.connect(mongoMemoryServer.getUri());
     return mongoose;
   }
 
-  const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/mediq';
+  const uri = env.MONGODB_URI;
 
   try {
     console.log(`Connecting to MongoDB at ${uri}...`);
     await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 2000,
+      serverSelectionTimeoutMS: env.NODE_ENV === 'development' ? 2000 : 5000,
     });
     console.log('✅ Connected to MongoDB server instance');
   } catch (error) {
-    console.warn(`⚠️ Native MongoDB connection failed (${error.message}). Initializing In-Memory Mongo Engine...`);
-    try {
-      const { MongoMemoryServer } = await import('mongodb-memory-server');
-      mongoMemoryServer = await MongoMemoryServer.create();
-      const inMemoryUri = mongoMemoryServer.getUri();
-      await mongoose.connect(inMemoryUri);
-      console.log(`🚀 Connected to MongoMemoryServer at ${inMemoryUri}`);
-    } catch (memError) {
-      console.error('❌ Failed to launch MongoMemoryServer:', memError);
-      process.exit(1);
+    if (!env.ALLOW_INMEMORY_FALLBACK) {
+      console.error('❌ MongoDB connection failed and the fallback is disabled:', error.message);
+      throw error;
     }
+    console.warn(`⚠️ Native MongoDB connection failed (${error.message}). Initializing In-Memory Mongo Engine...`);
+    const { MongoMemoryServer } = await import('mongodb-memory-server');
+    mongoMemoryServer = await MongoMemoryServer.create();
+    const inMemoryUri = mongoMemoryServer.getUri();
+    await mongoose.connect(inMemoryUri);
+    console.log(`🚀 Connected to MongoMemoryServer at ${inMemoryUri}`);
   }
   return mongoose;
 };
