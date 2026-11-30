@@ -4,6 +4,7 @@ import { startTestApp, resetDb } from './helpers/testApp.js';
 import { QueueState } from '../src/models/QueueState.js';
 import { Token } from '../src/models/Token.js';
 import { getQueueSnapshot, callNextPatient } from '../src/services/queueService.js';
+import { getClinicDateString } from '../src/utils/clinicDate.js';
 
 const doctorId = 'dr_sharma_01';
 
@@ -12,6 +13,7 @@ const seedToken = (overrides) =>
     tokenNumber: 1,
     patientName: 'Test Patient',
     doctorId,
+    queueDate: getClinicDateString(),
     status: 'BOOKED',
     priorityScore: 0,
     ...overrides,
@@ -21,7 +23,7 @@ const seedQueueState = () =>
   QueueState.create({
     clinicId: 'apollo_main_01',
     doctorId,
-    date: new Date().toISOString().slice(0, 10),
+    date: getClinicDateString(),
     status: 'ACTIVE',
     recentConsultationDurations: [10],
   });

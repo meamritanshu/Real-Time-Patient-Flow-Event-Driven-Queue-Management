@@ -14,6 +14,8 @@ const schema = z.object({
   REDIS_URL: z.string().min(1),
   CLIENT_URL: z.string().min(1),
   ALLOW_INMEMORY_FALLBACK: booleanFlag,
+  CLINIC_TIMEZONE: z.string().min(1),
+  DEFAULT_CLINIC_ID: z.string().min(1),
 });
 
 /**
@@ -31,6 +33,8 @@ export const loadEnv = (source = process.env) => {
     MONGODB_URI: source.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/mediq',
     REDIS_URL: source.REDIS_URL ?? 'redis://127.0.0.1:6379',
     CLIENT_URL: source.CLIENT_URL ?? 'http://localhost:5173',
+    CLINIC_TIMEZONE: source.CLINIC_TIMEZONE ?? 'Asia/Kolkata',
+    DEFAULT_CLINIC_ID: source.DEFAULT_CLINIC_ID ?? 'apollo_main_01',
     ALLOW_INMEMORY_FALLBACK: source.ALLOW_INMEMORY_FALLBACK ?? (nodeEnv === 'development'),
   });
 
@@ -54,6 +58,8 @@ export const loadEnv = (source = process.env) => {
     REDIS_URL: value.REDIS_URL,
     CLIENT_ORIGINS: Object.freeze(value.CLIENT_URL.split(',').map((origin) => origin.trim()).filter(Boolean)),
     ALLOW_INMEMORY_FALLBACK: value.ALLOW_INMEMORY_FALLBACK,
+    CLINIC_TIMEZONE: value.CLINIC_TIMEZONE,
+    DEFAULT_CLINIC_ID: value.DEFAULT_CLINIC_ID,
   });
 };
 

@@ -3,21 +3,8 @@ import { Token } from '../models/Token.js';
 import { calculateWMA, calculateQueueETAs, READY_TOKEN_STATUSES } from './etaEngine.js';
 import { getRedisClient } from '../config/redis.js';
 import { AppError } from '../errors/AppError.js';
-
-const getTodayDateString = () => {
-  const d = new Date();
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
-const getTodayDateRange = () => {
-  const d = new Date();
-  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const end = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
-  return { $gte: start, $lte: end };
-};
+import { env } from '../config/env.js';
+import { getClinicDateString } from '../utils/clinicDate.js';
 
 const queueCacheKey = doctorId => `queue:state:v2:${doctorId}`;
 
@@ -35,12 +22,12 @@ export const getQueueSnapshot = async (doctorId) => {
     console.warn('Redis read failed, proceeding with DB lookup:', err.message);
   }
 
-  const date = getTodayDateString();
+  const date = getClinicDateString();
   let queueState = await QueueState.findOne({ doctorId, date });
 
   if (!queueState) {
     queueState = await QueueState.create({
-      clinicId: 'apollo_main_01',
+      clinicId: env.DEFAULT_CLINIC_ID,
       doctorId,
       date,
       currentServingToken: 0,
@@ -50,7 +37,7 @@ export const getQueueSnapshot = async (doctorId) => {
     });
   }
 
-  const dateQuery = { bookingTime: getTodayDateRange() };
+  const dateQuery = { queueDate: date };
 
   // Fetch currently serving token
   const currentlyServing = await Token.findOne({
@@ -142,8 +129,8 @@ export const invalidateRedisCache = async (doctorId) => {
 /**
  * Concurrency-Safe Atomic Token Booking using MongoDB $inc
  */
-export const bookToken = async ({ clinicId = 'apollo_main_01', doctorId, patientName, phoneNumber, isEmergency = false }) => {
-  const date = getTodayDateString();
+export const bookToken = async ({ clinicId = env.DEFAULT_CLINIC_ID, doctorId, patientName, phoneNumber, isEmergency = false }) => {
+  const date = getClinicDateString();
 
   // Atomic update to guarantee zero duplicate token numbers during simultaneous requests
   const queueState = await QueueState.findOneAndUpdate(
@@ -168,7 +155,9 @@ export const bookToken = async ({ clinicId = 'apollo_main_01', doctorId, patient
     tokenNumber,
     patientName,
     phoneNumber: phoneNumber || '',
+    clinicId,
     doctorId,
+    queueDate: date,
     status,
     priorityScore,
     bookingTime: new Date(),
@@ -179,10 +168,11 @@ export const bookToken = async ({ clinicId = 'apollo_main_01', doctorId, patient
 };
 
 export const checkInToken = async ({ doctorId, tokenNumber, tokenId }) => {
+  const date = getClinicDateString();
   const query = tokenId ? { _id: tokenId } : {
     doctorId,
     tokenNumber: Number(tokenNumber),
-    bookingTime: getTodayDateRange()
+    queueDate: date,
   };
   
   const token = await Token.findOne(query);
@@ -203,14 +193,14 @@ export const checkInToken = async ({ doctorId, tokenNumber, tokenId }) => {
 };
 
 export const callNextPatient = async (doctorId) => {
-  const date = getTodayDateString();
+  const date = getClinicDateString();
   let queueState = await QueueState.findOne({ doctorId, date });
 
   if (!queueState) {
     throw new AppError(404, 'QUEUE_NOT_FOUND', 'Queue state not initialized for doctor');
   }
 
-  const dateQuery = { bookingTime: getTodayDateRange() };
+  const dateQuery = { queueDate: date };
 
   // Find next eligible patient (EMERGENCY first, then CHECKED_IN by tokenNumber)
   const nextToken = await Token.findOne({
@@ -255,7 +245,8 @@ export const callNextPatient = async (doctorId) => {
 };
 
 export const completeConsultation = async (doctorId) => {
-  const dateQuery = { bookingTime: getTodayDateRange() };
+  const date = getClinicDateString();
+  const dateQuery = { queueDate: date };
   const activeToken = await Token.findOne({ doctorId, status: 'IN_CONSULTATION', ...dateQuery });
   if (!activeToken) {
     throw new AppError(409, 'NO_ACTIVE_CONSULTATION', 'No active consultation currently in progress');
@@ -272,7 +263,6 @@ export const completeConsultation = async (doctorId) => {
   activeToken.consultationEndTime = endTime;
   await activeToken.save();
 
-  const date = getTodayDateString();
   const queueState = await QueueState.findOne({ doctorId, date });
   if (queueState && elapsedMinutes > 0) {
     queueState.recentConsultationDurations.push(elapsedMinutes);
@@ -287,7 +277,8 @@ export const completeConsultation = async (doctorId) => {
 };
 
 export const skipPatient = async (doctorId, tokenNumber) => {
-  const dateQuery = { bookingTime: getTodayDateRange() };
+  const date = getClinicDateString();
+  const dateQuery = { queueDate: date };
   const token = await Token.findOne({
     doctorId,
     ...(tokenNumber ? { tokenNumber: Number(tokenNumber) } : { status: 'IN_CONSULTATION' }),
@@ -301,7 +292,6 @@ export const skipPatient = async (doctorId, tokenNumber) => {
   token.status = 'SKIPPED';
   await token.save();
 
-  const date = getTodayDateString();
   const queueState = await QueueState.findOne({ doctorId, date });
   if (queueState && queueState.currentServingToken === token.tokenNumber) {
     queueState.currentServingToken = 0;
@@ -324,12 +314,12 @@ export const insertEmergencyPatient = async ({ doctorId, patientName, phoneNumbe
 };
 
 export const toggleQueuePause = async (doctorId) => {
-  const date = getTodayDateString();
+  const date = getClinicDateString();
   let queueState = await QueueState.findOne({ doctorId, date });
   
   if (!queueState) {
     queueState = await QueueState.create({
-      clinicId: 'apollo_main_01',
+      clinicId: env.DEFAULT_CLINIC_ID,
       doctorId,
       date,
       status: 'ACTIVE',

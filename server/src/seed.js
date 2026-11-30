@@ -5,6 +5,8 @@ import { connectDB, closeDB } from './config/db.js';
 import { QueueState } from './models/QueueState.js';
 import { Token } from './models/Token.js';
 import { invalidateRedisCache } from './services/queueService.js';
+import { getClinicDateString } from './utils/clinicDate.js';
+import { env } from './config/env.js';
 
 const seedData = async () => {
   console.log('🌱 Seeding default queue data for Dr. Ananya Sharma (dr_sharma_01)...');
@@ -12,13 +14,8 @@ const seedData = async () => {
   await connectDB();
 
   const doctorId = 'dr_sharma_01';
-  const clinicId = 'apollo_main_01';
-  
-  const d = new Date();
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  const date = `${year}-${month}-${day}`;
+  const clinicId = env.DEFAULT_CLINIC_ID;
+  const date = getClinicDateString();
 
   // Clear existing tokens and state for dr_sharma_01
   await QueueState.deleteMany({ doctorId, date });
@@ -42,7 +39,9 @@ const seedData = async () => {
       tokenNumber: 10,
       patientName: 'Rajesh Kumar',
       phoneNumber: '+91 98765 43210',
+      clinicId,
       doctorId,
+      queueDate: date,
       status: 'COMPLETED',
       bookingTime: new Date(now.getTime() - 90 * 60 * 1000),
       checkInTime: new Date(now.getTime() - 80 * 60 * 1000),
@@ -54,7 +53,9 @@ const seedData = async () => {
       tokenNumber: 11,
       patientName: 'Sunita Devi',
       phoneNumber: '+91 98123 45678',
+      clinicId,
       doctorId,
+      queueDate: date,
       status: 'COMPLETED',
       bookingTime: new Date(now.getTime() - 75 * 60 * 1000),
       checkInTime: new Date(now.getTime() - 65 * 60 * 1000),
@@ -66,7 +67,9 @@ const seedData = async () => {
       tokenNumber: 12,
       patientName: 'Priya Patel',
       phoneNumber: '+91 99887 76655',
+      clinicId,
       doctorId,
+      queueDate: date,
       status: 'IN_CONSULTATION',
       bookingTime: new Date(now.getTime() - 60 * 60 * 1000),
       checkInTime: new Date(now.getTime() - 35 * 60 * 1000),
@@ -77,7 +80,9 @@ const seedData = async () => {
       tokenNumber: 13,
       patientName: 'Vikram Malhotra',
       phoneNumber: '+91 97112 23344',
+      clinicId,
       doctorId,
+      queueDate: date,
       status: 'CHECKED_IN',
       bookingTime: new Date(now.getTime() - 45 * 60 * 1000),
       checkInTime: new Date(now.getTime() - 15 * 60 * 1000),
@@ -87,7 +92,9 @@ const seedData = async () => {
       tokenNumber: 14,
       patientName: 'Neha Sharma',
       phoneNumber: '+91 95432 10987',
+      clinicId,
       doctorId,
+      queueDate: date,
       status: 'CHECKED_IN',
       bookingTime: new Date(now.getTime() - 30 * 60 * 1000),
       checkInTime: new Date(now.getTime() - 8 * 60 * 1000),
@@ -97,7 +104,9 @@ const seedData = async () => {
       tokenNumber: 15,
       patientName: 'Rahul Verma',
       phoneNumber: '+91 96543 21098',
+      clinicId,
       doctorId,
+      queueDate: date,
       status: 'BOOKED',
       bookingTime: new Date(now.getTime() - 20 * 60 * 1000),
       priorityScore: 0,
@@ -106,7 +115,9 @@ const seedData = async () => {
       tokenNumber: 16,
       patientName: 'Amit Singh',
       phoneNumber: '+91 91234 56789',
+      clinicId,
       doctorId,
+      queueDate: date,
       status: 'BOOKED',
       bookingTime: new Date(now.getTime() - 10 * 60 * 1000),
       priorityScore: 0,

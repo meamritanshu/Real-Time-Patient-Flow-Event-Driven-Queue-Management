@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { env } from '../config/env.js';
 
 const tokenSchema = new mongoose.Schema(
   {
@@ -16,9 +17,19 @@ const tokenSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    clinicId: {
+      type: String,
+      default: env.DEFAULT_CLINIC_ID,
+    },
     doctorId: {
       type: String,
       required: true,
+      index: true,
+    },
+    queueDate: {
+      type: String,
+      required: true,
+      match: /^\d{4}-\d{2}-\d{2}$/,
       index: true,
     },
     status: {
@@ -51,6 +62,6 @@ const tokenSchema = new mongoose.Schema(
 );
 
 tokenSchema.index({ doctorId: 1, status: 1 });
-tokenSchema.index({ doctorId: 1, tokenNumber: 1 });
+tokenSchema.index({ doctorId: 1, queueDate: 1, tokenNumber: 1 }, { unique: true });
 
 export const Token = mongoose.model('Token', tokenSchema);
