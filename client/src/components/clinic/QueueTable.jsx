@@ -3,17 +3,17 @@ import { Users, Clock, CheckCircle2, RotateCcw, AlertTriangle, ShieldAlert } fro
 import { getStatusBadgeStyle, getStatusLabel, formatTimeShort } from '../../utils/formatters';
 import { useSocket } from '../../context/SocketContext';
 
-export const QueueTable = ({ waitingQueue, skippedTokens, completedCount }) => {
-  const { checkInToken, skipPatient, callNext } = useSocket();
+export const QueueTable = ({ waitingQueue, bookedTokens, skippedTokens, completedCount }) => {
+  const { checkInToken, skipPatient, queueIsLive } = useSocket();
 
   return (
     <div className="space-y-6">
       {/* Upcoming Active Queue */}
-      <div className="glass-panel rounded-2xl p-5 shadow-xl">
+      <div className="glass-panel queue-panel">
         <div className="flex items-center justify-between mb-4 border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <Users className="h-5 w-5 text-cyan-400" />
-            <h3 className="font-bold text-base text-slate-100">Live Waiting Queue</h3>
+            <h3 className="font-bold text-base text-slate-100">Waiting queue</h3>
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30">
               {waitingQueue.length} Waiting
             </span>
@@ -25,8 +25,8 @@ export const QueueTable = ({ waitingQueue, skippedTokens, completedCount }) => {
         </div>
 
         {waitingQueue.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div className="queue-scroll">
+            <table className="queue-table w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-800 text-slate-400 uppercase tracking-wider font-semibold">
                   <th className="py-3 px-3">Token #</th>
@@ -73,21 +73,14 @@ export const QueueTable = ({ waitingQueue, skippedTokens, completedCount }) => {
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-1.5 text-slate-200 font-mono-num font-semibold">
                         <Clock className="h-3.5 w-3.5 text-cyan-400" />
-                        ~{token.estimatedWaitMinutes} mins
+                        {token.estimatedWaitMinutes == null ? '—' : `~${token.estimatedWaitMinutes} mins`}
                       </div>
                     </td>
 
                     <td className="py-3 px-3 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        {token.status === 'BOOKED' && (
-                          <button
-                            onClick={() => checkInToken({ tokenNumber: token.tokenNumber })}
-                            className="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/30 font-medium transition-colors"
-                          >
-                            Check-In
-                          </button>
-                        )}
                         <button
+                          disabled={!queueIsLive}
                           onClick={() => skipPatient(token.tokenNumber)}
                           className="px-2 py-1 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 font-medium transition-colors"
                         >
@@ -106,6 +99,24 @@ export const QueueTable = ({ waitingQueue, skippedTokens, completedCount }) => {
           </div>
         )}
       </div>
+
+      {bookedTokens.length > 0 && (
+        <section className="glass-panel queue-panel" aria-label="Reservations awaiting check-in">
+          <h3 className="text-base font-bold">Booked, not checked in <span className="reservation-count">{bookedTokens.length}</span></h3>
+          <p className="text-xs text-slate-500 mt-1">Reservations don’t enter the live queue until check-in.</p>
+          <ul className="reservation-list">
+            {bookedTokens.map(token => (
+              <li key={token._id || token.tokenNumber}>
+                <span><strong>#{token.tokenNumber}</strong> {token.patientName}</span>
+                <div>
+                  <button disabled={!queueIsLive} onClick={() => checkInToken({ tokenNumber: token.tokenNumber })}>Check-In</button>
+                  <button disabled={!queueIsLive} onClick={() => skipPatient(token.tokenNumber)}>Mark absent</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Skipped Buffer Section */}
       {skippedTokens && skippedTokens.length > 0 && (
@@ -128,6 +139,7 @@ export const QueueTable = ({ waitingQueue, skippedTokens, completedCount }) => {
 
                 <button
                   onClick={() => checkInToken({ tokenNumber: token.tokenNumber })}
+                  disabled={!queueIsLive}
                   className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-200 hover:bg-amber-500/30 border border-amber-500/40 font-medium transition-all"
                   title="Re-insert into active queue"
                 >

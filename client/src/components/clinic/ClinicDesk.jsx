@@ -32,12 +32,12 @@ export const ClinicDesk = () => {
   const clinicName = 'Apollo Health Clinic (Cardiology Dept)';
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="clinic-stack">
       {/* Top Desk Banner */}
-      <div className="glass-panel rounded-2xl p-4 sm:p-6 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="glass-panel clinic-summary">
         <div className="flex items-center gap-4">
-          <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-            <Stethoscope className="h-7 w-7 text-white" />
+          <div className="clinic-icon">
+            <Stethoscope className="h-5 w-5" />
           </div>
           <div>
             <h2 className="text-xl font-extrabold text-slate-100 flex items-center gap-2">
@@ -53,13 +53,13 @@ export const ClinicDesk = () => {
         </div>
 
         {/* Stats Pills */}
-        <div className="flex items-center gap-3">
-          <div className="bg-slate-900/80 px-3 py-2 rounded-xl border border-slate-800 text-center">
+        <div className="clinic-stats">
+          <div className="clinic-stat">
             <div className="text-[10px] text-slate-400 uppercase tracking-wider">Total Issued</div>
             <div className="text-base font-extrabold font-mono-num text-cyan-400">#{queueState?.lastIssuedToken || 0}</div>
           </div>
 
-          <div className="bg-slate-900/80 px-3 py-2 rounded-xl border border-slate-800 text-center">
+          <div className="clinic-stat">
             <div className="text-[10px] text-slate-400 uppercase tracking-wider">Currently Serving</div>
             <div className="text-base font-extrabold font-mono-num text-emerald-400">
               {queueState?.currentServingToken ? `#${queueState.currentServingToken}` : '--'}
@@ -81,6 +81,7 @@ export const ClinicDesk = () => {
       {/* Live Queue Table & Buffer */}
       <QueueTable
         waitingQueue={queueState?.waitingQueue || []}
+        bookedTokens={queueState?.bookedTokens || []}
         skippedTokens={queueState?.skippedTokens || []}
         completedCount={queueState?.completedCount || 0}
       />

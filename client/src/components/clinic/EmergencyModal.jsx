@@ -7,13 +7,13 @@ export const EmergencyModal = ({ isOpen, onClose }) => {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const { insertEmergency } = useSocket();
+  const { insertEmergency, queueIsLive } = useSocket();
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!patientName.trim()) return;
+    if (!queueIsLive || !patientName.trim()) return;
 
     setLoading(true);
     await insertEmergency({ patientName, phoneNumber });
@@ -93,7 +93,7 @@ export const EmergencyModal = ({ isOpen, onClose }) => {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !queueIsLive}
               className="px-5 py-2.5 rounded-xl font-bold text-xs bg-gradient-to-r from-rose-600 to-red-600 text-white hover:from-rose-500 hover:to-red-500 shadow-lg shadow-rose-600/30 transition-all flex items-center gap-2"
             >
               <AlertOctagon className="h-4 w-4" />

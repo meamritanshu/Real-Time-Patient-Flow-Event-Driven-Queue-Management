@@ -13,7 +13,7 @@ export const formatTimeShort = (dateString) => {
 export const getStatusBadgeStyle = (status) => {
   switch (status) {
     case 'EMERGENCY':
-      return 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse';
+      return 'bg-rose-500/20 text-rose-300 border-rose-500/40';
     case 'IN_CONSULTATION':
       return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
     case 'CHECKED_IN':
@@ -32,17 +32,17 @@ export const getStatusBadgeStyle = (status) => {
 export const getStatusLabel = (status) => {
   switch (status) {
     case 'EMERGENCY':
-      return '🚨 Emergency Triage';
+      return 'Emergency Triage';
     case 'IN_CONSULTATION':
-      return '👨‍⚕️ In Consultation';
+      return 'In Consultation';
     case 'CHECKED_IN':
-      return '✅ Checked In';
+      return 'Checked In';
     case 'BOOKED':
-      return '📌 Booked';
+      return 'Booked';
     case 'SKIPPED':
-      return '⏸️ Skipped';
+      return 'Skipped';
     case 'COMPLETED':
-      return '🏁 Completed';
+      return 'Completed';
     default:
       return status;
   }

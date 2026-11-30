@@ -39,40 +39,42 @@ export const calculateWMA = (durations) => {
   return Math.max(1.0, Math.round(wma * 10) / 10);
 };
 
-/**
- * Compute Dynamic ETA and tokens ahead for a given token or all tokens in queue.
- * @param {Object} params
- * @param {Array<Object>} params.waitingTokens - Sorted list of waiting/checked-in/emergency tokens
- * @param {Object|null} params.currentlyServing - Currently serving token object (if any)
- * @param {number} params.wma - Weighted Moving Average duration in minutes
- * @param {string} params.queueStatus - 'ACTIVE' or 'PAUSED'
- * @returns {Array<Object>} Tokens with calculated estimatedWaitMinutes, tokensAhead, and projectedTime
- */
-export const calculateQueueETAs = ({ waitingTokens, currentlyServing, wma, queueStatus }) => {
-  let activeRemainingTime = 0;
+export const READY_TOKEN_STATUSES = Object.freeze(['EMERGENCY', 'CHECKED_IN']);
 
-  if (currentlyServing && currentlyServing.consultationStartTime) {
-    const elapsedMs = Date.now() - new Date(currentlyServing.consultationStartTime).getTime();
-    const elapsedMinutes = elapsedMs / (1000 * 60);
-    activeRemainingTime = Math.max(0, wma - elapsedMinutes);
+const MINUTE = 60_000;
+
+// Condition on the visit still being in progress. A small sample cannot support
+// a tail estimate, so use the usual countdown with a positive overrun fallback.
+const remainingActiveMinutes = (active, wma, recentDurations, now) => {
+  if (!active) return 0;
+  const startedAt = active.consultationStartTime
+    ? new Date(active.consultationStartTime).getTime()
+    : NaN;
+  if (!Number.isFinite(startedAt) || startedAt > now) return wma;
+
+  const elapsed = (now - startedAt) / MINUTE;
+  const longerVisits = recentDurations.filter(duration => Number.isFinite(duration) && duration > elapsed);
+  if (longerVisits.length >= 2) {
+    const remainingTotal = longerVisits.reduce((total, duration) => total + duration - elapsed, 0);
+    return Math.max(0.1, remainingTotal / longerVisits.length);
   }
+  return Math.max(1, wma - elapsed, wma * 0.25);
+};
 
-  return waitingTokens.map((token, index) => {
-    // Tokens ahead = position in line (0-indexed index in sorted waiting list)
-    const tokensAhead = index;
-    
-    // Dynamic ETA for Token K = (Tokens ahead) * WMA + (Remaining time of current active consultation)
-    let estimatedWaitMinutes = (tokensAhead * wma) + activeRemainingTime;
-    estimatedWaitMinutes = Math.round(estimatedWaitMinutes * 10) / 10;
-
-    const projectedTime = new Date(Date.now() + estimatedWaitMinutes * 60 * 1000);
-
+/** Forecast the sorted ready queue; reservations have no live position. */
+export const calculateQueueETAs = ({
+  waitingTokens, currentlyServing, wma, queueStatus, recentDurations = [], now = Date.now(),
+}) => {
+  const isQueuePaused = queueStatus === 'PAUSED';
+  const activeRemaining = remainingActiveMinutes(currentlyServing, wma, recentDurations, now);
+  return waitingTokens.filter(token => READY_TOKEN_STATUSES.includes(token.status)).map((token, tokensAhead) => {
+    const estimatedWaitMinutes = isQueuePaused ? null : Math.round((tokensAhead * wma + activeRemaining) * 10) / 10;
     return {
-      ...token.toObject ? token.toObject() : token,
+      ...(token.toObject ? token.toObject() : token),
       tokensAhead,
       estimatedWaitMinutes,
-      projectedTime: projectedTime.toISOString(),
-      isQueuePaused: queueStatus === 'PAUSED',
+      projectedTime: estimatedWaitMinutes === null ? null : new Date(now + estimatedWaitMinutes * MINUTE).toISOString(),
+      isQueuePaused,
     };
   });
 };

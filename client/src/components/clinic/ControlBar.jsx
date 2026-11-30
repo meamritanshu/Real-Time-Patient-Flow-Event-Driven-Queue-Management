@@ -3,22 +3,22 @@ import { UserCheck, CheckCircle2, FastForward, Pause, Play, AlertOctagon } from 
 import { useSocket } from '../../context/SocketContext';
 
 export const ControlBar = ({ onOpenEmergencyModal }) => {
-  const { callNext, completeConsultation, skipPatient, togglePause, queueState } = useSocket();
+  const { callNext, completeConsultation, skipPatient, togglePause, queueState, queueIsLive } = useSocket();
 
   const isPaused = queueState?.status === 'PAUSED';
   const hasActiveConsultation = Boolean(queueState?.currentlyServing);
 
   return (
-    <div className="glass-panel rounded-2xl p-4 shadow-xl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <fieldset disabled={!queueIsLive} aria-label="Clinic queue actions" className="glass-panel clinic-actions">
+      <div className="clinic-actions-grid">
         {/* Call Next Patient - Primary Button */}
         <button
           onClick={callNext}
           disabled={isPaused}
-          className={`flex-1 min-w-[180px] flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-bold text-sm tracking-wide transition-all shadow-lg ${
+          className={`clinic-primary flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-bold text-sm tracking-wide transition-all shadow-lg ${
             isPaused
               ? 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700'
-              : 'bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 text-white hover:from-cyan-400 hover:to-indigo-500 shadow-cyan-500/25 active:scale-[0.98]'
+              : 'clinic-primary-enabled'
           }`}
         >
           <UserCheck className="h-5 w-5" />
@@ -80,10 +80,10 @@ export const ControlBar = ({ onOpenEmergencyModal }) => {
           onClick={onOpenEmergencyModal}
           className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-xs sm:text-sm bg-rose-600/20 text-rose-300 border border-rose-500/40 hover:bg-rose-600/30 active:scale-[0.98] transition-all"
         >
-          <AlertOctagon className="h-4 w-4 text-rose-400 animate-pulse" />
+          <AlertOctagon className="h-4 w-4 text-rose-400" />
           <span>Emergency Triage</span>
         </button>
       </div>
-    </div>
+    </fieldset>
   );
 };

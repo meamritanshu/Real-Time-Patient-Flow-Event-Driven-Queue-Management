@@ -6,7 +6,7 @@ import { BookingModal } from './BookingModal';
 import { useSocket } from '../../context/SocketContext';
 
 export const PatientMobileView = () => {
-  const { queueState, checkInToken, isConnected } = useSocket();
+  const { queueState, checkInToken, queueIsLive, doctorId } = useSocket();
   const [selectedTokenId, setSelectedTokenId] = useState(null);
   const [isBookingOpen, setIsBookingOpen] = useState(false);
 
@@ -18,6 +18,7 @@ export const PatientMobileView = () => {
   const allTokens = [
     ...(currentlyServing ? [currentlyServing] : []),
     ...waitingQueue,
+    ...(queueState?.bookedTokens || []),
     ...completedTokens,
   ];
 
@@ -30,7 +31,7 @@ export const PatientMobileView = () => {
   }, [allTokens, selectedTokenId]);
 
   const selectedToken = allTokens.find(
-    (t) => (t._id && t._id === selectedTokenId) || t.tokenNumber === selectedTokenId
+    (t) => (t._id && t._id === selectedTokenId) || String(t.tokenNumber) === String(selectedTokenId)
   ) || allTokens[0];
 
   const handleSelfCheckIn = async () => {
@@ -39,12 +40,13 @@ export const PatientMobileView = () => {
   };
 
   return (
-    <div className="max-w-md mx-auto py-2 px-4 space-y-4">
+    <div className="patient-stack">
       {/* Simulation Selector Bar */}
-      <div className="bg-slate-900/90 p-3 rounded-2xl border border-slate-800 flex items-center justify-between gap-2 shadow-lg">
-        <div className="flex items-center gap-2 overflow-x-auto py-1">
-          <label className="text-[11px] font-semibold text-slate-400 shrink-0">Simulate Token:</label>
+      <div className="patient-tools">
+        <div className="patient-picker">
+          <label htmlFor="preview-token">Preview a token</label>
           <select
+            id="preview-token"
             value={selectedTokenId || ''}
             onChange={(e) => setSelectedTokenId(e.target.value)}
             className="bg-slate-950 text-xs text-cyan-300 font-mono font-bold border border-slate-700 rounded-lg px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-cyan-500"
@@ -66,30 +68,25 @@ export const PatientMobileView = () => {
       </div>
 
       {/* Smartphone Mockup Frame */}
-      <div className="bg-slate-950 border-4 border-slate-800 rounded-[38px] p-4 shadow-2xl relative overflow-hidden">
-        {/* Phone Speaker Notch */}
-        <div className="w-32 h-4 bg-slate-900 mx-auto rounded-b-xl mb-4 flex items-center justify-center">
-          <div className="w-10 h-1 bg-slate-800 rounded-full"></div>
-        </div>
+      <div className="patient-pass">
 
         <div className="space-y-4">
           {/* Clinic Header Banner */}
           <div className="text-center border-b border-slate-900 pb-3">
             <h3 className="font-extrabold text-base text-slate-100">Apollo Health Clinic</h3>
-            <p className="text-xs text-slate-400">Dr. Ananya Sharma • Cardiology OPD</p>
+            <p className="text-xs text-slate-400">{doctorId === 'dr_mehta_02' ? 'Dr. Rajesh Mehta · Orthopedics' : 'Dr. Ananya Sharma · Cardiology'}</p>
           </div>
 
           {/* Dynamic Token Hero Card */}
           <TokenCard
             selectedToken={selectedToken}
             currentServingToken={queueState?.currentServingToken}
-            isConnected={isConnected}
+            isConnected={queueIsLive}
           />
 
           {/* Dynamic ETA Display */}
           <DynamicEtaDisplay
             selectedToken={selectedToken}
-            wmaMinutes={queueState?.wmaMinutes || 10}
             queueStatus={queueState?.status || 'ACTIVE'}
           />
 
@@ -97,7 +94,7 @@ export const PatientMobileView = () => {
           {selectedToken && selectedToken.status === 'BOOKED' && (
             <button
               onClick={handleSelfCheckIn}
-              className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-extrabold text-sm shadow-xl shadow-emerald-500/20 hover:from-emerald-400 hover:to-teal-500 active:scale-[0.98] transition-all"
+              className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl clinic-primary-enabled text-white font-extrabold text-sm shadow-xl shadow-emerald-500/20 hover:from-emerald-400 hover:to-teal-500 active:scale-[0.98] transition-all"
             >
               <QrCode className="h-5 w-5" />
               <span>Self Check-In (Confirm Arrival)</span>
@@ -115,8 +112,6 @@ export const PatientMobileView = () => {
           )}
         </div>
 
-        {/* Bottom Phone Home Indicator Bar */}
-        <div className="w-28 h-1 bg-slate-800 rounded-full mx-auto mt-6"></div>
       </div>
 
       {/* Booking Modal */}

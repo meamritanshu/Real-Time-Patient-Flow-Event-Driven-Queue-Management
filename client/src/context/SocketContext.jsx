@@ -6,6 +6,7 @@ const SocketContext = createContext(null);
 export const SocketProvider = ({ children }) => {
   const [socket, setSocket] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
+  const [syncedDoctorId, setSyncedDoctorId] = useState(null);
   const [doctorId, setDoctorId] = useState('dr_sharma_01');
   const [queueState, setQueueState] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -29,11 +30,13 @@ export const SocketProvider = ({ children }) => {
 
     socketInstance.on('disconnect', () => {
       console.log('❌ Socket disconnected');
+      setSyncedDoctorId(null);
       setIsConnected(false);
     });
 
     socketInstance.on('connect_error', (err) => {
       console.warn('Socket connect error:', err.message);
+      setSyncedDoctorId(null);
       setIsConnected(false);
     });
 
@@ -49,15 +52,30 @@ export const SocketProvider = ({ children }) => {
     try {
       setLoading(true);
       const res = await fetch(`/api/queue/state/${targetDoctorId}`);
-      const data = await res.json();
+      const raw = await res.text();
+      let data = null;
+      try {
+        data = raw ? JSON.parse(raw) : null;
+      } catch {
+        data = null;
+      }
+      if (!res.ok) {
+        setError(`Queue service unavailable (HTTP ${res.status}). Is the server running on port 5001?`);
+        return;
+      }
+      if (!data) {
+        setError('Queue service returned an unreadable response.');
+        return;
+      }
       if (data.success) {
         setQueueState(data.data);
+        setError(null);
         setLastUpdated(new Date().toISOString());
       } else {
-        setError(data.message);
+        setError(data.message || 'Unable to load the queue.');
       }
     } catch (err) {
-      setError(err.message);
+      setError(`Cannot reach the queue service: ${err.message}`);
     } finally {
       setLoading(false);
     }
@@ -67,14 +85,15 @@ export const SocketProvider = ({ children }) => {
   useEffect(() => {
     if (!socket || !doctorId) return;
 
-    // Join doctor socket room
-    socket.emit('join_doctor_room', doctorId);
+    setSyncedDoctorId(null);
+    const joinDoctorRoom = () => socket.emit('join_doctor_room', doctorId);
     fetchQueueState(doctorId);
 
     const handleStateUpdated = (updatedSnapshot) => {
       console.log('📡 Real-time queue:state_updated received', updatedSnapshot);
       if (updatedSnapshot.doctorId === doctorId) {
         setQueueState(updatedSnapshot);
+        setSyncedDoctorId(doctorId);
         setLastUpdated(new Date().toISOString());
       }
     };
@@ -103,9 +122,12 @@ export const SocketProvider = ({ children }) => {
     socket.on('queue:state_updated', handleStateUpdated);
     socket.on('queue:next_called', handleNextCalled);
     socket.on('queue:emergency_alert', handleEmergencyAlert);
+    socket.on('connect', joinDoctorRoom);
+    if (socket.connected) joinDoctorRoom();
 
     return () => {
-      socket.emit('leave_doctor_room', doctorId);
+      socket.off('connect', joinDoctorRoom);
+      if (socket.connected) socket.emit('leave_doctor_room', doctorId);
       socket.off('queue:state_updated', handleStateUpdated);
       socket.off('queue:next_called', handleNextCalled);
       socket.off('queue:emergency_alert', handleEmergencyAlert);
@@ -209,6 +231,7 @@ export const SocketProvider = ({ children }) => {
       value={{
         socket,
         isConnected,
+        queueIsLive: isConnected && syncedDoctorId === doctorId,
         doctorId,
         setDoctorId,
         queueState,

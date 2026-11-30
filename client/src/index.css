@@ -2,66 +2,118 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  body {
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    background-color: #090d16;
-    color: #f8fafc;
-    overflow-x: hidden;
-  }
+:root {
+  color-scheme: light;
+  --canvas: #f6f4eb;
+  --paper: #fffef9;
+  --ink: #1c3025;
+  --muted: #516256;
+  --line: #dedfcd;
+  --accent: #236442;
+  --accent-hover: #194b32;
+  --tint: #e8f1e4;
+  --forest: #163827;
+  --gold: #ebce80;
+  --gold-ink: #72551a;
+  --gold-wash: #fbf2d8;
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
 }
-
-.font-mono-num {
-  font-family: 'JetBrains Mono', monospace;
+.workspace { min-height: 100vh; }
+.workspace button:focus-visible, .workspace select:focus-visible { outline: 2px solid #257b64; outline-offset: 3px; }
+.workspace button:disabled { opacity: .5; cursor: not-allowed; }
+.font-mono-num { font-variant-numeric: tabular-nums; }
+.workspace-header { background: var(--forest); border-bottom: 2px solid #b89043; color: #fffdf4; }
+.workspace-header-inner, .workspace-main { width: min(100% - 3rem, 1400px); margin-inline: auto; }
+.workspace-header-inner { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.workspace-brand { display: flex; align-items: center; gap: 9px; font-size: 1.24rem; font-weight: 800; letter-spacing: -.05em; }
+.workspace-brand svg { color: var(--gold); }
+.workspace-nav, .workspace-tools { display: flex; align-items: center; gap: 6px; }
+.workspace-nav { background: #234a36; padding: 4px; border-radius: 10px; }
+.workspace-nav button, .workspace-refresh { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 7px; min-height: 38px; padding: 0 11px; color: #e5eddf; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.workspace-nav button[aria-pressed=true] { background: var(--gold); color: #263622; box-shadow: 0 1px 3px #142b1c66; }
+.workspace-nav button:not([aria-pressed=true]):hover, .workspace-refresh:hover { color: var(--gold); }
+.workspace-header button:focus-visible, .workspace-header select:focus-visible { outline-color: var(--gold); }
+.workspace-tools select, .patient-picker select { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); min-height: 38px; padding: 0 8px; font-size: .8rem; }
+.workspace-connection { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; color: #7c4a0e; background: #f9ecd9; font-size: .75rem; font-weight: 750; }
+.workspace-connection[data-live=true] { background: var(--tint); color: var(--accent); }
+.workspace-connection i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.workspace-refresh { border: 1px solid #658574; width: 38px; padding: 0; }
+.workspace-main { padding-block: 32px 54px; }
+.workspace-title { margin-bottom: 25px; }
+.workspace-title p { font-size: .72rem; color: var(--accent); letter-spacing: .14em; text-transform: uppercase; font-weight: 800; }
+.workspace-title h1 { font-size: clamp(2.1rem, 4vw, 3.25rem); font-weight: 800; line-height: 1.12; letter-spacing: -.064em; margin: 5px 0 7px; }
+.workspace-title > div { color: var(--muted); font-size: .91rem; }
+.workspace-layout { display: grid; gap: 20px; align-items: start; }
+.workspace-split { grid-template-columns: minmax(0, 2.2fr) minmax(290px, 1fr); }
+.workspace-layout:not(.workspace-split) .workspace-patient { width: min(100%, 540px); }
+.workspace-split .workspace-patient { padding: 16px; background: #edf0e2; border: 1px solid var(--line); border-radius: 14px; }
+.workspace-patient > h2 svg { color: var(--gold-ink); }
+.workspace-patient > h2 { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 780; margin-bottom: 12px; }
+.workspace-warning { display: flex; gap: 12px; padding: 11px 14px; margin-bottom: 16px; border: 1px solid #e8ceab; border-radius: 9px; color: #784915; background: #fff6e8; font-size: .82rem; }
+.workspace-warning svg, .workspace-toast svg { flex: none; margin-top: 2px; }
+.workspace-toast { position: fixed; z-index: 60; top: 78px; right: 16px; width: min(340px, calc(100% - 32px)); display: flex; gap: 10px; padding: 14px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 28px #19342c26; font-size: .84rem; }
+.workspace-toast[data-danger=true] { border-color: #edbebe; color: #8c2933; }
+.clinic-stack, .patient-stack { display: grid; gap: 12px; min-width: 0; }
+.glass-panel, .glass-card-emerald, .glass-card-cyan, .glass-card-amber, .glass-card-rose { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 12px; box-shadow: 0 1px 2px #172e2310; }
+.glass-card-emerald { background: #f5faf6; border-color: #cadfd1; }
+.glass-card-amber { background: var(--gold-wash); border-color: #e1c982; color: #65490f; }
+.glass-card-rose { background: #fff6f5; border-color: #ebcccc; }
+.clinic-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 15px; }
+.clinic-icon { display: grid; place-items: center; width: 43px; height: 43px; flex: none; border-radius: 9px; background: var(--tint); color: var(--accent); }
+.clinic-stats { display: flex; gap: 12px; }
+.clinic-stat { min-width: 90px; padding-inline: 12px; border-left: 1px solid #ddc78c; }
+.clinic-stat > div:first-child { font-size: .67rem; letter-spacing: .04em; }
+.consultation-panel { padding: 17px; }
+.clinic-actions, .queue-panel { padding: 14px; }
+.clinic-actions-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+.clinic-actions-grid button { min-height: 43px; border-radius: 8px; padding: 8px 11px; box-shadow: none; }
+.clinic-primary { flex: 1 0 auto; }
+.clinic-primary-enabled { background: var(--accent); color: #fff; box-shadow: none; }
+.clinic-primary-enabled:not(:disabled):hover { background: var(--accent-hover); }
+.queue-scroll { overflow-x: auto; }
+.reservation-count { margin-left: 5px; padding: 2px 6px; border-radius: 5px; font-size: .73rem; color: var(--gold-ink); background: var(--gold-wash); }
+.reservation-list { margin-top: 10px; }
+.reservation-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--line); font-size: .82rem; }
+.reservation-list li strong { margin-right: 5px; font-variant-numeric: tabular-nums; }
+.reservation-list li div { display: flex; flex-wrap: wrap; gap: 6px; }
+.reservation-list button { min-height: 42px; border: 1px solid #b8d0bb; padding: 5px 10px; border-radius: 7px; color: var(--accent); background: var(--tint); font-size: .76rem; font-weight: 750; }
+.reservation-list button:last-child { border-color: #e1c982; color: var(--gold-ink); background: var(--gold-wash); }
+.reservation-list button:hover:not(:disabled) { filter: brightness(.95); }
+.queue-table { min-width: 610px; }
+.queue-table thead { background: #f3f4e9; }
+.queue-table :is(td, th) { padding-inline: 9px; }
+.patient-tools { display: flex; align-items: end; gap: 8px; }
+.patient-picker { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.patient-picker label { color: var(--muted); font-size: .72rem; font-weight: 750; }
+.patient-picker select { width: 100%; }
+.patient-tools button { min-height: 38px; border-color: #b9d5c8; background: var(--tint); }
+.patient-tools button:hover { background: #d6eae0; }
+.patient-pass { padding: 13px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+.patient-pass > div > div:first-child { text-align: left; padding-inline: 3px; }
+.patient-pass .glass-panel, .patient-pass .glass-card-cyan { background: #f3f8f5; }
+/* Bridge remaining utility classes in the existing clinic and patient surfaces. */
+.workspace :is(.text-slate-100,.text-slate-200,.text-slate-300) { color: var(--ink); }
+.workspace :is(.text-slate-400,.text-slate-500,.text-slate-600) { color: var(--muted); }
+.workspace :is(.text-cyan-300,.text-cyan-400,.text-emerald-300,.text-emerald-400,.text-emerald-200) { color: var(--accent); }
+.workspace :is(.text-amber-200,.text-amber-300,.text-amber-400) { color: #805012; }
+.workspace :is(.text-rose-200,.text-rose-300,.text-rose-400) { color: #963d44; }
+.workspace .text-blue-400 { color: #285c91; }
+.workspace :is([class*='bg-slate-950/80']:not(.fixed),[class*='bg-slate-900/']:not(.fixed),[class*='bg-slate-800/'],.bg-slate-800,.bg-slate-950,.bg-slate-900) { background-color: #eff5f1; }
+.workspace :is([class*='border-slate-'],[class*='border-white/10']) { border-color: var(--line); }
+.workspace .queue-table tbody { --tw-divide-opacity: 1; }
+.workspace .queue-table tbody > tr + tr { border-color: var(--line); }
+.workspace .queue-table tbody > tr:hover { background: #f6faf7; }
+.workspace :is(.animate-pulse,.animate-ping,.animate-spin-slow,.animate-bounce) { animation: none; }
+@media (max-width: 1050px) { .workspace-split { grid-template-columns: minmax(0, 1fr); } .workspace-split .workspace-patient { width: min(100%, 540px); } }
+@media (max-width: 760px) {
+  .workspace-header-inner, .workspace-main { width: calc(100% - 24px); }
+  .workspace-header-inner { display: grid; grid-template-columns: minmax(0,1fr) auto; padding-block: 8px; gap: 6px; }
+  .workspace-nav { grid-row: 2; grid-column: 1 / -1; justify-content: space-between; }
+  .workspace-nav button { flex: 1; padding-inline: 5px; min-height: 44px; }
+  .workspace-tools select { max-width: min(34vw, 160px); }
+  .workspace-main { padding-top: 22px; }
+  .clinic-actions-grid button { flex: 1 0 auto; min-height: 44px; }
 }
-
-/* Custom Glassmorphism Cards */
-.glass-panel {
-  background: rgba(30, 41, 59, 0.65);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.glass-card-emerald {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(6, 78, 59, 0.3) 100%);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(16, 185, 129, 0.25);
-}
-
-.glass-card-cyan {
-  background: linear-gradient(135deg, rgba(14, 165, 233, 0.12) 0%, rgba(12, 74, 110, 0.3) 100%);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(56, 189, 248, 0.25);
-}
-
-.glass-card-amber {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.12) 0%, rgba(120, 53, 15, 0.3) 100%);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(245, 158, 11, 0.25);
-}
-
-.glass-card-rose {
-  background: linear-gradient(135deg, rgba(244, 63, 94, 0.12) 0%, rgba(136, 19, 55, 0.3) 100%);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(244, 63, 94, 0.3);
-}
-
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: #0f172a;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #475569;
-}
+@media (prefers-reduced-motion: reduce) { .workspace *, .workspace *::before, .workspace *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

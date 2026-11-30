@@ -1,6 +1,6 @@
 import { QueueState } from '../models/QueueState.js';
 import { Token } from '../models/Token.js';
-import { calculateWMA, calculateQueueETAs } from './etaEngine.js';
+import { calculateWMA, calculateQueueETAs, READY_TOKEN_STATUSES } from './etaEngine.js';
 import { getRedisClient } from '../config/redis.js';
 
 const getTodayDateString = () => {
@@ -18,9 +18,11 @@ const getTodayDateRange = () => {
   return { $gte: start, $lte: end };
 };
 
+const queueCacheKey = doctorId => `queue:state:v2:${doctorId}`;
+
 export const getQueueSnapshot = async (doctorId) => {
   const redis = getRedisClient();
-  const cacheKey = `queue:state:${doctorId}`;
+  const cacheKey = queueCacheKey(doctorId);
 
   // Try fetching from Redis cache first
   try {
@@ -56,15 +58,17 @@ export const getQueueSnapshot = async (doctorId) => {
     ...dateQuery,
   }).sort({ updatedAt: -1 });
 
-  // Fetch waiting / active tokens (EMERGENCY, CHECKED_IN, BOOKED)
+  // Fetch only patients eligible to be called.
   const waitingTokens = await Token.find({
     doctorId,
-    status: { $in: ['EMERGENCY', 'CHECKED_IN', 'BOOKED'] },
+    status: { $in: READY_TOKEN_STATUSES },
     ...dateQuery,
   }).sort({
     priorityScore: -1,   // Emergency triage (100) first
     tokenNumber: 1,      // Sequential token order
   });
+
+  const bookedTokens = await Token.find({ doctorId, status: 'BOOKED', ...dateQuery }).sort({ tokenNumber: 1 });
 
   // Fetch completed tokens for today
   const completedTokens = await Token.find({
@@ -87,6 +91,7 @@ export const getQueueSnapshot = async (doctorId) => {
     currentlyServing,
     wma,
     queueStatus: queueState.status,
+    recentDurations: queueState.recentConsultationDurations,
   });
 
   const snapshot = {
@@ -107,6 +112,7 @@ export const getQueueSnapshot = async (doctorId) => {
         }
       : null,
     waitingQueue: waitingWithEtas,
+    bookedTokens,
     completedCount: completedTokens.length,
     completedTokens,
     skippedTokens,
@@ -126,7 +132,7 @@ export const getQueueSnapshot = async (doctorId) => {
 export const invalidateRedisCache = async (doctorId) => {
   try {
     const redis = getRedisClient();
-    await redis.del(`queue:state:${doctorId}`);
+    await redis.del(queueCacheKey(doctorId));
   } catch (err) {
     console.warn('Redis invalidate failed:', err.message);
   }
@@ -205,10 +211,10 @@ export const callNextPatient = async (doctorId) => {
 
   const dateQuery = { bookingTime: getTodayDateRange() };
 
-  // Find next eligible patient (EMERGENCY first, then CHECKED_IN / BOOKED by tokenNumber)
+  // Find next eligible patient (EMERGENCY first, then CHECKED_IN by tokenNumber)
   const nextToken = await Token.findOne({
     doctorId,
-    status: { $in: ['EMERGENCY', 'CHECKED_IN', 'BOOKED'] },
+    status: { $in: READY_TOKEN_STATUSES },
     ...dateQuery,
   }).sort({
     priorityScore: -1,
